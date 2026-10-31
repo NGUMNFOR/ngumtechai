@@ -11,16 +11,64 @@
     <link rel="stylesheet" href="css/admin.css">
 </head>
 
-<body>
-    <script>
-    if (sessionStorage.getItem("adminAuthenticated") !== "true") {
-        window.location.href = "login.html";
+<body style="visibility: hidden;">
+   
+<script>
+(async function verifyAdminSession() {
+    const token = sessionStorage.getItem("sessionToken");
+    const role = sessionStorage.getItem("userRole");
+
+    if (!token) {
+        window.location.replace("login.html");
+        return;
     }
-    const userRole = sessionStorage.getItem("userRole");
-    if (userRole !== "Admin") {
-    window.location.href = "appointments.html";
-}
+
+    if (role !== "Admin") {
+        window.location.replace("appointments.html");
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            "https://n8n.ngumtechai.com/webhook/admin-session-verify",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    sessionToken: token
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("Session verification failed");
+        }
+
+        const data = await response.json();
+
+        if (
+            data.authenticated !== true ||
+            data.user?.role !== "Admin"
+        ) {
+            throw new Error("Unauthorized session");
+        }
+
+        document.body.style.visibility = "visible";
+
+    } catch (error) {
+        console.error("Session verification:", error.message);
+
+        sessionStorage.removeItem("adminAuthenticated");
+        sessionStorage.removeItem("sessionToken");
+        sessionStorage.removeItem("userRole");
+
+        window.location.replace("login.html");
+    }
+})();
 </script>
+
 
     <div class="admin-layout">
 
