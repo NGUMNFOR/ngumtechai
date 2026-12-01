@@ -11,12 +11,60 @@
     <link rel="stylesheet" href="css/admin.css">
 </head>
 
-<body>
+<body style="visibility: hidden;">
     <script>
-    if (sessionStorage.getItem("adminAuthenticated") !== "true") {
-        window.location.href = "login.html";
-    }
-</script>
+        (async function verifyAnalyticsSession() {
+            try {
+                const token = sessionStorage.getItem("sessionToken");
+
+                if (!token) {
+                    throw new Error("Missing session token");
+                }
+
+                const response = await fetch(
+                    "https://n8n.ngumtechai.com/webhook/admin-session-verify",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            sessionToken: token
+                        })
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Invalid or expired session");
+                }
+
+                const data = await response.json();
+
+                if (
+                    data.authenticated !== true ||
+                    !["admin", "staff"].includes(
+                        String(data.user?.role).toLowerCase()
+                    )
+                ) {
+                    throw new Error("Unauthorized access");
+                }
+
+                sessionStorage.setItem("adminAuthenticated", "true");
+                sessionStorage.setItem("userRole", data.user.role);
+
+                document.body.style.visibility = "visible";
+
+            } catch (error) {
+                console.error("Session verification failed:", error.message);
+
+                sessionStorage.removeItem("adminAuthenticated");
+                sessionStorage.removeItem("sessionToken");
+                sessionStorage.removeItem("userRole");
+
+                window.location.replace("login.html");
+            }
+        })();
+    </script>
 
     <div class="admin-layout">
 
