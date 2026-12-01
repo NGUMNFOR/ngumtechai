@@ -29,7 +29,18 @@ if (data.success === true) {
     sessionStorage.setItem("adminAuthenticated", "true");
     sessionStorage.setItem("userRole", data.user.role);
     sessionStorage.setItem("sessionToken", data.sessionToken);
+    const role = String(data.user.role).toLowerCase();
+
+if (role === "admin") {
     window.location.href = "dashboard.html";
+} else if (role === "staff") {
+    window.location.href = "appointments.html";
+} else {
+    sessionStorage.removeItem("adminAuthenticated");
+    sessionStorage.removeItem("userRole");
+    sessionStorage.removeItem("sessionToken");
+    alert("Unauthorized user role.");
+}
 } else {
     alert(data.message || "Invalid email or password.");
 }
