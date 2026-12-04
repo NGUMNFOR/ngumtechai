@@ -12,19 +12,13 @@
 </head>
 
 <body style="visibility: hidden;">
-   
+ 
 <script>
 (async function verifyAdminSession() {
     const token = sessionStorage.getItem("sessionToken");
-    const role = sessionStorage.getItem("userRole");
 
     if (!token) {
         window.location.replace("login.html");
-        return;
-    }
-
-    if (role !== "Admin") {
-        window.location.replace("appointments.html");
         return;
     }
 
@@ -48,11 +42,22 @@
 
         const data = await response.json();
 
-        if (
-            data.authenticated !== true ||
-            data.user?.role !== "Admin"
-        ) {
-            throw new Error("Unauthorized session");
+        if (data.authenticated !== true || !data.user?.role) {
+            throw new Error("Invalid session");
+        }
+
+        const role = String(data.user.role).trim().toLowerCase();
+
+        if (role !== "admin" && role !== "staff") {
+            throw new Error("Unrecognized user role");
+        }
+
+        sessionStorage.setItem("adminAuthenticated", "true");
+        sessionStorage.setItem("userRole", role === "admin" ? "Admin" : "Staff");
+
+        if (role === "staff") {
+            window.location.replace("appointments.html");
+            return;
         }
 
         document.body.style.visibility = "visible";
