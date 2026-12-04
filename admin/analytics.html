@@ -52,7 +52,30 @@
                 sessionStorage.setItem("adminAuthenticated", "true");
                 sessionStorage.setItem("userRole", data.user.role);
 
-                document.body.style.visibility = "visible";
+                if (document.readyState === "loading") {
+    await new Promise(resolve => {
+        document.addEventListener("DOMContentLoaded", resolve, { once: true });
+    });
+}
+
+const roleBadge = document.getElementById("currentUserRole");
+
+if (roleBadge) {
+    const verifiedRole = String(data.user.role).trim();
+
+    roleBadge.textContent =
+        verifiedRole.charAt(0).toUpperCase() +
+        verifiedRole.slice(1).toLowerCase();
+}
+
+document.querySelectorAll(".admin-only").forEach(link => {
+    link.style.display =
+        String(data.user.role).trim().toLowerCase() === "admin"
+            ? ""
+            : "none";
+});
+
+document.body.style.visibility = "visible";
 
             } catch (error) {
                 console.error("Session verification failed:", error.message);
@@ -90,7 +113,7 @@
                 </div>
 
                 <div class="admin-profile">
-                    <span>Admin</span>
+                    <span id="currentUserRole"></span>
                 </div>
             </header>
             <section class="stats-grid">
@@ -305,15 +328,6 @@ document.getElementById("logoutBtn").addEventListener("click", function (event) 
     sessionStorage.removeItem("adminAuthenticated");
     window.location.href = "login.html";
 });
-</script>
-<script>
-    const role = sessionStorage.getItem("userRole");
-
-    if (role !== "Admin") {
-        document.querySelectorAll(".admin-only").forEach(item => {
-            item.style.display = "none";
-        });
-    }
 </script>
 </body>
 
