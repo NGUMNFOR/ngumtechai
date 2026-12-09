@@ -322,11 +322,42 @@ document.body.style.visibility = "visible";
     </div>
 
     <script src="js/admin.js"></script>
-    <script>
-document.getElementById("logoutBtn").addEventListener("click", function (event) {
+
+<script>
+document.getElementById("logoutBtn").addEventListener("click", async function (event) {
     event.preventDefault();
-    sessionStorage.removeItem("adminAuthenticated");
-    window.location.href = "login.html";
+
+    const token = sessionStorage.getItem("sessionToken");
+
+    try {
+        if (token) {
+            const response = await fetch(
+                "https://n8n.ngumtechai.com/webhook/admin-logout",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        sessionToken: token
+                    })
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Session revocation failed");
+            }
+        }
+    } catch (error) {
+        console.error("Logout error:", error.message);
+        alert("Server logout could not be confirmed. Your local session will be cleared.");
+    } finally {
+        sessionStorage.removeItem("adminAuthenticated");
+        sessionStorage.removeItem("sessionToken");
+        sessionStorage.removeItem("userRole");
+
+        window.location.replace("login.html");
+    }
 });
 </script>
 </body>
